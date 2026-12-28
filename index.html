@@ -1,1 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Song Cung AI</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; background: #0f172a; color: #f8fafc; }
+    h1 { text-align: center; }
+    textarea, select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; box-sizing: border-box; }
+    textarea { background: #1e293b; color: #fff; min-height: 100px; }
+    select { background: #1e293b; color: #fff; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #result { margin-top: 20px; padding: 14px; background: #1e293b; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>Song Cung AI</h1>
+
+  <label>Chọn chế độ:</label>
+  <select id="mode">
+    <option value="chat">Chat (trả kết quả ngay)</option>
+    <option value="image">Tạo Ảnh (trả kết quả ngay)</option>
+    <option value="video">Tạo Video (bất đồng bộ)</option>
+  </select>
+
+  <textarea id="prompt" placeholder="Nhập nội dung câu hỏi hoặc mô tả ảnh/video..."></textarea>
+  <button onclick="handleRun()">Gửi yêu cầu</button>
+
+  <div id="result">Kết quả sẽ hiển thị ở đây...</div>
+
+  <script>
+    // ĐIỀN 2 THÔNG TIN TỪ SUPABASE CỦA BẠN VÀO ĐÂY
+    const PROXY_URL = "https://<mã-project>.supabase.co/functions/v1/tnsolve-proxy";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    async function callTNSolve(endpoint, method = "POST", payload = null) {
+      const res = await fetch(PROXY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ endpoint, method, payload }),
+      });
+      return await res.json();
+    }
+
+    async function handleRun() {
+      const mode = document.getElementById("mode").value;
+      const prompt = document.getElementById("prompt").value.trim();
+      const resultBox = document.getElementById("result");
+
+      if (!prompt) {
+        resultBox.textContent = "Vui lòng nhập nội dung trước khi gửi.";
+        return;
+      }
+
+      resultBox.textContent = "Đang xử lý...";
+
+      try {
+        if (mode === "chat") {
+          const data = await callTNSolve("/chat/completions", "POST", { prompt });
+          resultBox.textContent = JSON.stringify(data, null, 2);
+        } else if (mode === "image") {
+          const data = await callTNSolve("/images/generations", "POST", { prompt });
+          resultBox.textContent = JSON.stringify(data, null, 2);
+        } else if (mode === "video") {
+          const start = await callTNSolve("/videos", "POST", { prompt });
+          const jobId = start.id || start.job_id;
+          if (!jobId) {
+            resultBox.textContent = "Phản hồi tạo video:\n" + JSON.stringify(start, null, 2);
+            return;
+          }
+          resultBox.textContent = `Đã tạo video (job_id: ${jobId}). Đang chờ hoàn thành...`;
+
+          while (true) {
+            await new Promise((r) => setTimeout(r, 5000));
+            const status = await callTNSolve(`/videos/${jobId}`, "GET");
+            if (status.status === "completed") {
+              resultBox.textContent = "Hoàn thành:\n" + JSON.stringify(status, null, 2);
+              break;
+            }
+            if (status.status === "failed") {
+              resultBox.textContent = "Thất bại:\n" + JSON.stringify(status, null, 2);
+              break;
+            }
+          }
+        }
+      } catch (err) {
+        resultBox.textContent = "Lỗi kết nối: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
 
