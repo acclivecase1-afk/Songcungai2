@@ -32,8 +32,8 @@
 
   <script>
     // ĐIỀN 2 THÔNG TIN TỪ SUPABASE CỦA BẠN VÀO ĐÂY
-    const PROXY_URL = "https://<mã-project>.supabase.co/functions/v1/tnsolve-proxy";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const PROXY_URL = "https://qcoqqfrszwfqpgjgafdt.supabase.co/functions/v1/smooth-responder";
+    const SUPABASE_ANON_KEY = " eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjb3FxZnJzendmcXBnamdhZmR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0OTMzNDcsImV4cCI6MjExNDA2OTM0N30.O5I4cIbZBM-0cxTcjsK-UJyQuLA04qiq6PvpH_3jMZA";
 
     async function callTNSolve(endpoint, method = "POST", payload = null) {
       const res = await fetch(PROXY_URL, {
